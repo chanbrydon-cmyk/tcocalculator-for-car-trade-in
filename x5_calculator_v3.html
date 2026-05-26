@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Keep or Replace · X5 TCO</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+  body { margin: 0; background: #0c0a09; font-family: 'Georgia', 'Times New Roman', serif; color: #fef3c7; }
+  input[type="number"], select { -moz-appearance: textfield; }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23d97706%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 10px; padding-right: 32px !important; }
+</style>
+</head>
+<body>
+<div id="root">Loading...</div>
+
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+// ============ VEHICLE LIBRARY ============
+const VEHICLES = [
+  { id: 'x5_40i_25', name: '2025 BMW X5 xDrive40i', category: 'Luxury SUV', otdPrice: 95500, annualMaintenance: 1800, fiveYrDepreciationPct: 50, fuelEconomy: 11.0, premiumFuel: true, annualInsurance: 2800, reliability: 2.0, warrantyYears: 4, notes: 'Same B58 engine as your current X5. Plastic OFH/coolant hoses become risk items by yr 6.' },
+  { id: 'gle350_25', name: '2025 Mercedes GLE 350 4MATIC', category: 'Luxury SUV', otdPrice: 85000, annualMaintenance: 1700, fiveYrDepreciationPct: 52, fuelEconomy: 10.8, premiumFuel: true, annualInsurance: 2750, reliability: 2.0, warrantyYears: 4, notes: 'Mild-hybrid I4. Air suspension is the long-term wallet risk; otherwise comparable to X5.' },
+  { id: 'q7_55_25', name: '2025 Audi Q7 55 TFSI', category: 'Luxury SUV', otdPrice: 90000, annualMaintenance: 1900, fiveYrDepreciationPct: 54, fuelEconomy: 11.5, premiumFuel: true, annualInsurance: 2850, reliability: 2.0, warrantyYears: 4, notes: 'V6 + 7 seats. Strong on tech, weaker on long-term reliability; air suspension wear is the known issue.' },
+  { id: 'rx350_25', name: '2025 Lexus RX 350', category: 'Luxury SUV', otdPrice: 70000, annualMaintenance: 700, fiveYrDepreciationPct: 38, fuelEconomy: 9.8, premiumFuel: true, annualInsurance: 2400, reliability: 4.0, warrantyYears: 4, notes: 'The reliability outlier in luxury. Lower depreciation, Toyota mechanicals, no real failure points.' },
+  { id: 'gx550_overtrail_25', name: '2025 Lexus GX 550 Overtrail', category: 'Luxury SUV', otdPrice: 92000, annualMaintenance: 900, fiveYrDepreciationPct: 35, fuelEconomy: 13.5, premiumFuel: true, annualInsurance: 2600, reliability: 4.0, warrantyYears: 4, notes: 'Body-on-frame, twin-turbo V6, Land Cruiser bones. Holds value well; thirsty but bulletproof.' },
+  { id: 'xc90_25', name: '2025 Volvo XC90 B6', category: 'Luxury SUV', otdPrice: 80000, annualMaintenance: 1500, fiveYrDepreciationPct: 53, fuelEconomy: 10.5, premiumFuel: true, annualInsurance: 2700, reliability: 2.5, warrantyYears: 4, notes: 'Refreshed for 2025. Mild-hybrid I4. Electronics complexity drives shop visits later.' },
+  { id: 'gv80_25', name: '2025 Genesis GV80 3.5T', category: 'Luxury SUV', otdPrice: 82000, annualMaintenance: 1200, fiveYrDepreciationPct: 48, fuelEconomy: 12.0, premiumFuel: true, annualInsurance: 2500, reliability: 3.5, warrantyYears: 5, notes: 'Twin-turbo V6, 5yr/100k warranty (longest in class). Underrated; lower TCO than German rivals.' },
+  { id: '4runner_trdpro_hybrid', name: '2025 Toyota 4Runner TRD Pro Hybrid', category: 'Mainstream SUV', otdPrice: 82578, annualMaintenance: 850, fiveYrDepreciationPct: 30, fuelEconomy: 10.5, premiumFuel: false, annualInsurance: 2200, reliability: 4.5, warrantyYears: 3, notes: 'New i-FORCE MAX hybrid drivetrain. Best resale in segment; market premiums likely above MSRP.' },
+  { id: 'landcruiser_premium_26', name: '2026 Toyota Land Cruiser Premium', category: 'Mainstream SUV', otdPrice: 89000, annualMaintenance: 900, fiveYrDepreciationPct: 26, fuelEconomy: 10.5, premiumFuel: false, annualInsurance: 2300, reliability: 4.5, warrantyYears: 3, notes: 'Returns to Canada after long hiatus. TNGA-F platform (shares with 4Runner/GX 550), proven i-FORCE MAX hybrid. Best-in-class resale; market premiums likely above MSRP for years.' },
+  { id: 'highlander_hybrid_25', name: '2025 Toyota Highlander Hybrid Limited', category: 'Mainstream SUV', otdPrice: 58000, annualMaintenance: 600, fiveYrDepreciationPct: 35, fuelEconomy: 7.0, premiumFuel: false, annualInsurance: 1900, reliability: 4.5, warrantyYears: 3, notes: 'Proven hybrid system, 7-seat practicality, lowest fuel cost of any SUV here.' },
+  { id: 'pilot_25', name: '2025 Honda Pilot Touring', category: 'Mainstream SUV', otdPrice: 60000, annualMaintenance: 800, fiveYrDepreciationPct: 42, fuelEconomy: 11.5, premiumFuel: false, annualInsurance: 2000, reliability: 4.0, warrantyYears: 3, notes: 'V6 + 10-speed auto. No turbos, no hybrid complexity. Boring is the feature.' },
+  { id: 'telluride_25', name: '2025 Kia Telluride SX', category: 'Mainstream SUV', otdPrice: 62000, annualMaintenance: 900, fiveYrDepreciationPct: 40, fuelEconomy: 11.8, premiumFuel: false, annualInsurance: 2050, reliability: 4.0, warrantyYears: 5, notes: '5yr/100k warranty. Best value 3-row SUV. Theft risk in some markets (BC less affected).' },
+  { id: 'cx90_25', name: '2025 Mazda CX-90 PHEV', category: 'Mainstream SUV', otdPrice: 65000, annualMaintenance: 950, fiveYrDepreciationPct: 45, fuelEconomy: 8.5, premiumFuel: true, annualInsurance: 2100, reliability: 3.5, warrantyYears: 3, notes: 'PHEV pretending to be a luxury SUV at mainstream price. New platform = unknown long-term.' },
+  { id: 'f150_xlt_25', name: '2025 Ford F-150 XLT 4x4', category: 'Truck', otdPrice: 75000, annualMaintenance: 1100, fiveYrDepreciationPct: 38, fuelEconomy: 12.5, premiumFuel: false, annualInsurance: 2150, reliability: 3.0, warrantyYears: 3, notes: 'EcoBoost V6 is reliable but watch cam phasers post-warranty. Powertrain warranty 5yr/100k.' },
+  { id: 'tacoma_offroad_25', name: '2025 Toyota Tacoma TRD Off-Road Hybrid', category: 'Truck', otdPrice: 68000, annualMaintenance: 900, fiveYrDepreciationPct: 28, fuelEconomy: 10.8, premiumFuel: false, annualInsurance: 2050, reliability: 4.5, warrantyYears: 3, notes: 'Best truck resale value. New i-FORCE MAX hybrid; engine bearing issues on early non-hybrids resolved.' },
+  { id: 'ram1500_laramie_25', name: '2025 Ram 1500 Laramie', category: 'Truck', otdPrice: 80000, annualMaintenance: 1300, fiveYrDepreciationPct: 45, fuelEconomy: 13.5, premiumFuel: false, annualInsurance: 2200, reliability: 3.0, warrantyYears: 3, notes: 'New Hurricane I6 replaces V8. Air suspension is the long-term failure point on these.' }
+];
+
+// ============ HAND-ROLLED SVG LINE CHART ============
+function LineChart({ data }) {
+  const width = 800;
+  const height = 280;
+  const pad = { top: 20, right: 20, bottom: 35, left: 65 };
+  const innerW = width - pad.left - pad.right;
+  const innerH = height - pad.top - pad.bottom;
+
+  const allValues = data.flatMap(d => [d.Keep, d.Replace]);
+  const maxRaw = Math.max(...allValues);
+  // Round max up to nice number
+  const magnitude = Math.pow(10, Math.floor(Math.log10(maxRaw)));
+  const max = Math.ceil(maxRaw / magnitude) * magnitude;
+
+  const xStep = data.length > 1 ? innerW / (data.length - 1) : 0;
+  const yScale = (v) => innerH - (v / max) * innerH;
+
+  const buildPath = (key) =>
+    data.map((d, i) => `${i === 0 ? 'M' : 'L'} ${(i * xStep).toFixed(2)} ${yScale(d[key]).toFixed(2)}`).join(' ');
+
+  const keepPath = buildPath('Keep');
+  const replacePath = buildPath('Replace');
+
+  const tickCount = 5;
+  const ticks = Array.from({length: tickCount + 1}, (_, i) => (max / tickCount) * i);
+
+  return (
+    <div style={{width:'100%'}}>
+      <svg viewBox={`0 0 ${width} ${height}`} style={{width:'100%',height:'auto',display:'block'}} preserveAspectRatio="xMidYMid meet">
+        <g transform={`translate(${pad.left},${pad.top})`}>
+          {ticks.map((t, i) => (
+            <g key={`y${i}`}>
+              <line x1={0} y1={yScale(t)} x2={innerW} y2={yScale(t)} stroke="#44403c" strokeDasharray="2 4" opacity={0.4} />
+              <text x={-10} y={yScale(t)} textAnchor="end" dominantBaseline="middle" fill="#a8a29e" fontSize="11" fontFamily="Georgia, serif">${Math.round(t/1000)}k</text>
+            </g>
+          ))}
+          {data.map((d, i) => (
+            <text key={`x${i}`} x={i * xStep} y={innerH + 22} textAnchor="middle" fill="#a8a29e" fontSize="11" fontFamily="Georgia, serif" fontStyle="italic">{d.year}</text>
+          ))}
+          <path d={keepPath} fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d={replacePath} fill="none" stroke="#f43f5e" strokeWidth="2.5" strokeLinejoin="round" />
+          {data.map((d, i) => (
+            <g key={`pts${i}`}>
+              <circle cx={i * xStep} cy={yScale(d.Keep)} r="4.5" fill="#0c0a09" stroke="#10b981" strokeWidth="2.5" />
+              <circle cx={i * xStep} cy={yScale(d.Replace)} r="4.5" fill="#0c0a09" stroke="#f43f5e" strokeWidth="2.5" />
+            </g>
+          ))}
+        </g>
+      </svg>
+      <div style={{display:'flex',gap:'24px',justifyContent:'center',marginTop:'8px',fontSize:'12px',fontStyle:'italic'}}>
+        <span style={{display:'flex',alignItems:'center',gap:'6px'}}>
+          <span style={{width:'12px',height:'2.5px',background:'#10b981',display:'inline-block'}}/>
+          <span style={{color:'#34d399'}}>Keep</span>
+        </span>
+        <span style={{display:'flex',alignItems:'center',gap:'6px'}}>
+          <span style={{width:'12px',height:'2.5px',background:'#f43f5e',display:'inline-block'}}/>
+          <span style={{color:'#fb7185'}}>Replace</span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function NumberInput({ label, value, onChange, prefix = '$', suffix = '', step = 100, hint }) {
+  return (
+    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'12px',padding:'8px 0',borderBottom:'1px solid rgba(41,37,36,0.5)'}}>
+      <div style={{flex:1,minWidth:0}}>
+        <label style={{fontSize:'11px',color:'#a8a29e',lineHeight:1.3,display:'block'}}>{label}</label>
+        {hint && <div style={{fontSize:'9px',color:'#57534e',marginTop:'2px',fontStyle:'italic'}}>{hint}</div>}
+      </div>
+      <div style={{display:'flex',alignItems:'center',background:'rgba(28,25,23,0.6)',border:'1px solid rgba(87,83,78,0.5)',borderRadius:'4px',padding:'4px 8px',width:'128px',flexShrink:0}}>
+        {prefix && <span style={{color:'#78716c',fontSize:'11px',marginRight:'4px'}}>{prefix}</span>}
+        <input
+          type="number"
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value) || 0)}
+          step={step}
+          style={{background:'transparent',color:'#fef3c7',fontSize:'13px',width:'100%',outline:'none',border:'none',textAlign:'right',fontFamily:'monospace'}}
+        />
+        {suffix && <span style={{color:'#78716c',fontSize:'11px',marginLeft:'4px'}}>{suffix}</span>}
+      </div>
+    </div>
+  );
+}
+
+function ReliabilityBar({ score }) {
+  const pct = (score / 5) * 100;
+  const color = score >= 4 ? '#10b981' : score >= 3 ? '#fbbf24' : '#f43f5e';
+  return (
+    <div style={{display:'flex',alignItems:'center',gap:'8px'}}>
+      <div style={{width:'80px',height:'4px',background:'rgba(87,83,78,0.4)',borderRadius:'2px',overflow:'hidden'}}>
+        <div style={{width:`${pct}%`,height:'100%',background:color,borderRadius:'2px'}}/>
+      </div>
+      <span style={{fontFamily:'monospace',fontSize:'11px',color}}>{score.toFixed(1)}</span>
+    </div>
+  );
+}
+
+function App() {
+  // KEEP inputs
+  const [pendingRepairCost, setPendingRepairCost] = useState(3500);
+  const [keepAnnualMaintenance, setKeepAnnualMaintenance] = useState(1600);
+  const [oilFilterHousingYear, setOilFilterHousingYear] = useState(2);
+  const [oilFilterHousingCost, setOilFilterHousingCost] = useState(1500);
+  const [coolantRefreshYear, setCoolantRefreshYear] = useState(3);
+  const [coolantRefreshCost, setCoolantRefreshCost] = useState(1200);
+  const [waterPumpYear, setWaterPumpYear] = useState(4);
+  const [waterPumpCost, setWaterPumpCost] = useState(1600);
+  const [tiresYear, setTiresYear] = useState(3);
+  const [tiresCost, setTiresCost] = useState(2400);
+  const [keepInsurance, setKeepInsurance] = useState(2300);
+  const [annualKm, setAnnualKm] = useState(15000);
+  const [fuelPrice, setFuelPrice] = useState(1.85);
+  const [keepFuelEconomy, setKeepFuelEconomy] = useState(11.5);
+  const [remainingLoan, setRemainingLoan] = useState(3500);
+  const [currentValue, setCurrentValue] = useState(34000);
+  const [tradeInValue, setTradeInValue] = useState(34000);
+
+  // REPLACE
+  const [selectedVehicleId, setSelectedVehicleId] = useState('4runner_trdpro_hybrid');
+  const selectedVehicle = VEHICLES.find(v => v.id === selectedVehicleId);
+
+  const [newPrice, setNewPrice] = useState(selectedVehicle.otdPrice);
+  const [taxRate, setTaxRate] = useState(12);
+  const [newMaintenance, setNewMaintenance] = useState(selectedVehicle.annualMaintenance);
+  const [newDepreciationPct, setNewDepreciationPct] = useState(selectedVehicle.fiveYrDepreciationPct);
+  const [newFuelEconomy, setNewFuelEconomy] = useState(selectedVehicle.fuelEconomy);
+  const [newInsurance, setNewInsurance] = useState(selectedVehicle.annualInsurance);
+  const [interestRate, setInterestRate] = useState(7.0);
+  const [loanTermMonths, setLoanTermMonths] = useState(60);
+  const [downPayment, setDownPayment] = useState(0);
+  const [premiumFuelOverride, setPremiumFuelOverride] = useState(selectedVehicle.premiumFuel);
+
+  const handleVehicleChange = (id) => {
+    const v = VEHICLES.find(x => x.id === id);
+    setSelectedVehicleId(id);
+    setNewPrice(v.otdPrice);
+    setNewMaintenance(v.annualMaintenance);
+    setNewDepreciationPct(v.fiveYrDepreciationPct);
+    setNewFuelEconomy(v.fuelEconomy);
+    setNewInsurance(v.annualInsurance);
+    setPremiumFuelOverride(v.premiumFuel);
+  };
+
+  // CALCULATIONS
+  const newFuelPriceEffective = premiumFuelOverride ? fuelPrice : Math.max(1.30, fuelPrice - 0.20);
+  const annualKeepFuel = (annualKm * keepFuelEconomy * fuelPrice) / 100;
+  const annualNewFuel = (annualKm * newFuelEconomy * newFuelPriceEffective) / 100;
+
+  const taxOnPurchase = newPrice * (taxRate / 100);
+  const totalNewVehicleCost = newPrice + taxOnPurchase;
+  const tradeInTaxSaving = tradeInValue * (taxRate / 100);
+  const cashNeededAtPurchase = totalNewVehicleCost - tradeInValue - tradeInTaxSaving - downPayment + remainingLoan;
+  const newLoanAmount = Math.max(0, cashNeededAtPurchase);
+
+  const newMonthlyPayment = useMemo(() => {
+    const r = interestRate / 100 / 12;
+    const n = loanTermMonths;
+    if (r === 0 || newLoanAmount === 0 || n === 0) return n > 0 ? newLoanAmount / n : 0;
+    return (newLoanAmount * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+  }, [newLoanAmount, interestRate, loanTermMonths]);
+
+  const totalInterestPaid = (newMonthlyPayment * loanTermMonths) - newLoanAmount;
+
+  const keepYearly = useMemo(() => {
+    const years = [];
+    let cumulative = 0;
+    for (let y = 1; y <= 5; y++) {
+      let yearCost = keepAnnualMaintenance + keepInsurance + annualKeepFuel;
+      if (y === 1) yearCost += pendingRepairCost + remainingLoan;
+      if (y === oilFilterHousingYear) yearCost += oilFilterHousingCost;
+      if (y === coolantRefreshYear) yearCost += coolantRefreshCost;
+      if (y === waterPumpYear) yearCost += waterPumpCost;
+      if (y === tiresYear) yearCost += tiresCost;
+      cumulative += yearCost;
+      years.push({ year: `Year ${y}`, keep: Math.round(yearCost), keepCumulative: Math.round(cumulative) });
+    }
+    return years;
+  }, [keepAnnualMaintenance, keepInsurance, annualKeepFuel, pendingRepairCost, remainingLoan, oilFilterHousingYear, oilFilterHousingCost, coolantRefreshYear, coolantRefreshCost, waterPumpYear, waterPumpCost, tiresYear, tiresCost]);
+
+  const tradeYearly = useMemo(() => {
+    const years = [];
+    let cumulative = 0;
+    const annualPayment = newMonthlyPayment * 12;
+    const upfrontCash = downPayment + (totalNewVehicleCost - newLoanAmount - tradeInValue - tradeInTaxSaving);
+    for (let y = 1; y <= 5; y++) {
+      const isWarrantyEra = y <= selectedVehicle.warrantyYears;
+      const maint = isWarrantyEra ? newMaintenance * 0.4 : newMaintenance;
+      const loanThisYear = y <= loanTermMonths / 12 ? annualPayment : 0;
+      let yearCost = loanThisYear + newInsurance + annualNewFuel + maint;
+      if (y === 1) yearCost += Math.max(0, upfrontCash);
+      cumulative += yearCost;
+      years.push({ year: `Year ${y}`, trade: Math.round(yearCost), tradeCumulative: Math.round(cumulative) });
+    }
+    return years;
+  }, [newMonthlyPayment, loanTermMonths, newInsurance, annualNewFuel, newMaintenance, selectedVehicle, downPayment, totalNewVehicleCost, newLoanAmount, tradeInValue, tradeInTaxSaving]);
+
+  const chartData = keepYearly.map((k, i) => ({
+    year: k.year,
+    Keep: k.keepCumulative,
+    Replace: tradeYearly[i].tradeCumulative,
+  }));
+
+  const keepResidual = Math.max(8000, currentValue * 0.45);
+  const tradeResidual = newPrice * (1 - newDepreciationPct / 100);
+  const keepTrueCost = keepYearly[4].keepCumulative - keepResidual;
+  const tradeTrueCost = tradeYearly[4].tradeCumulative - tradeResidual;
+  const difference = tradeTrueCost - keepTrueCost;
+
+  const fmt = (n) => `$${Math.round(n).toLocaleString()}`;
+
+  const groupedVehicles = VEHICLES.reduce((acc, v) => {
+    acc[v.category] = acc[v.category] || [];
+    acc[v.category].push(v);
+    return acc;
+  }, {});
+
+  const verdictColor = difference > 0 ? '#10b981' : '#f43f5e';
+  const verdictText = difference > 0
+    ? `Keeping the X5 saves you ${fmt(Math.abs(difference))} over 5 years`
+    : `The ${selectedVehicle.name.replace(/^\d+\s/, '')} saves you ${fmt(Math.abs(difference))} over 5 years`;
+
+  return (
+    <div style={{minHeight:'100vh',padding:'24px',maxWidth:'1100px',margin:'0 auto'}}>
+      {/* Header */}
+      <div style={{borderBottom:'1px solid rgba(146,64,14,0.4)',paddingBottom:'20px',marginBottom:'28px'}}>
+        <div style={{display:'flex',alignItems:'baseline',gap:'12px',marginBottom:'8px',flexWrap:'wrap'}}>
+          <span style={{color:'#d97706',fontSize:'11px',textTransform:'uppercase',letterSpacing:'0.3em'}}>X5 vs. The Field</span>
+          <span style={{color:'#57534e',fontSize:'11px'}}>— Five-year total cost of ownership · Vancouver, BC</span>
+        </div>
+        <h1 style={{fontSize:'40px',fontStyle:'italic',color:'#fef3c7',lineHeight:1.1,margin:'0'}}>Keep, or replace?</h1>
+        <p style={{color:'#a8a29e',marginTop:'10px',maxWidth:'700px',fontSize:'13px',lineHeight:1.6}}>
+          Your 2019 BMW X5 xDrive40i (67,000 km) sits in a low-depreciation window. This model puts it head-to-head against 15 current-model-year replacements,
+          with prices, maintenance baselines, depreciation curves, and reliability scores pre-loaded from RepairPal, CarEdge, NHTSA TSBs, and Canadian dealer pricing.
+          Override any value to match your reality.
+        </p>
+      </div>
+
+      {/* VEHICLE SELECTOR */}
+      <div style={{background:'linear-gradient(135deg, rgba(180,83,9,0.15) 0%, rgba(28,25,23,0.6) 100%)',border:'1px solid rgba(180,83,9,0.4)',borderRadius:'12px',padding:'24px',marginBottom:'28px'}}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'12px',flexWrap:'wrap',gap:'8px'}}>
+          <div style={{fontSize:'10px',textTransform:'uppercase',letterSpacing:'0.2em',color:'#d97706'}}>Replacement candidate</div>
+          <div style={{fontSize:'11px',color:'#78716c',fontStyle:'italic'}}>{Object.keys(groupedVehicles).length} categories · {VEHICLES.length} vehicles</div>
+        </div>
+        <select
+          value={selectedVehicleId}
+          onChange={(e) => handleVehicleChange(e.target.value)}
+          style={{
+            width:'100%',background:'rgba(12,10,9,0.8)',border:'1px solid rgba(180,83,9,0.5)',borderRadius:'8px',
+            padding:'14px 16px',color:'#fef3c7',fontSize:'17px',fontFamily:'Georgia, serif',fontStyle:'italic',
+            outline:'none',cursor:'pointer',boxSizing:'border-box'
+          }}
+        >
+          {Object.entries(groupedVehicles).map(([cat, vehicles]) => (
+            <optgroup key={cat} label={cat} style={{background:'#1c1917',color:'#d97706'}}>
+              {vehicles.map(v => (
+                <option key={v.id} value={v.id} style={{background:'#1c1917',color:'#fef3c7'}}>
+                  {v.name} — {fmt(v.otdPrice)}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))',gap:'12px',marginTop:'18px'}}>
+          <div style={{borderLeft:'2px solid rgba(180,83,9,0.4)',paddingLeft:'12px'}}>
+            <div style={{fontSize:'9px',textTransform:'uppercase',letterSpacing:'0.1em',color:'#78716c'}}>Reliability</div>
+            <div style={{marginTop:'4px'}}><ReliabilityBar score={selectedVehicle.reliability} /></div>
+          </div>
+          <div style={{borderLeft:'2px solid rgba(180,83,9,0.4)',paddingLeft:'12px'}}>
+            <div style={{fontSize:'9px',textTransform:'uppercase',letterSpacing:'0.1em',color:'#78716c'}}>5-yr depreciation</div>
+            <div style={{fontSize:'16px',fontFamily:'monospace',color:'#fcd34d',marginTop:'4px'}}>{selectedVehicle.fiveYrDepreciationPct}%</div>
+          </div>
+          <div style={{borderLeft:'2px solid rgba(180,83,9,0.4)',paddingLeft:'12px'}}>
+            <div style={{fontSize:'9px',textTransform:'uppercase',letterSpacing:'0.1em',color:'#78716c'}}>Fuel</div>
+            <div style={{fontSize:'13px',color:'#fef3c7',marginTop:'4px'}}>
+              {selectedVehicle.fuelEconomy} L/100km {selectedVehicle.premiumFuel ? <span style={{color:'#f87171'}}>· Prem</span> : <span style={{color:'#86efac'}}>· Reg</span>}
+            </div>
+          </div>
+          <div style={{borderLeft:'2px solid rgba(180,83,9,0.4)',paddingLeft:'12px'}}>
+            <div style={{fontSize:'9px',textTransform:'uppercase',letterSpacing:'0.1em',color:'#78716c'}}>Warranty</div>
+            <div style={{fontSize:'13px',color:'#fef3c7',marginTop:'4px'}}>{selectedVehicle.warrantyYears} years</div>
+          </div>
+        </div>
+
+        <div style={{marginTop:'14px',padding:'10px 12px',background:'rgba(12,10,9,0.5)',borderRadius:'6px',fontSize:'11px',color:'#a8a29e',fontStyle:'italic',lineHeight:1.5}}>
+          <span style={{color:'#d97706',fontStyle:'normal',fontWeight:'bold',marginRight:'6px'}}>↳</span>{selectedVehicle.notes}
+        </div>
+      </div>
+
+      {/* VERDICT */}
+      <div style={{background:'linear-gradient(135deg, rgba(12,10,9,0.9) 0%, rgba(28,25,23,0.9) 100%)',border:`2px solid ${verdictColor}40`,borderRadius:'12px',padding:'24px',marginBottom:'28px',textAlign:'center'}}>
+        <div style={{fontSize:'10px',textTransform:'uppercase',letterSpacing:'0.3em',color:'#78716c',marginBottom:'12px'}}>Verdict</div>
+        <div style={{fontSize:'22px',fontStyle:'italic',color:verdictColor,marginBottom:'16px',fontFamily:'Georgia, serif'}}>{verdictText}</div>
+        <div style={{display:'grid',gridTemplateColumns:'1fr auto 1fr',gap:'16px',alignItems:'center',maxWidth:'600px',margin:'0 auto'}}>
+          <div>
+            <div style={{fontSize:'10px',textTransform:'uppercase',letterSpacing:'0.1em',color:'#34d399'}}>Keep X5</div>
+            <div style={{fontSize:'26px',fontFamily:'monospace',color:'#fef3c7',marginTop:'4px'}}>{fmt(keepTrueCost)}</div>
+          </div>
+          <div style={{color:'#57534e',fontSize:'22px',fontStyle:'italic'}}>vs.</div>
+          <div>
+            <div style={{fontSize:'10px',textTransform:'uppercase',letterSpacing:'0.1em',color:'#fb7185'}}>Replace</div>
+            <div style={{fontSize:'26px',fontFamily:'monospace',color:'#fef3c7',marginTop:'4px'}}>{fmt(tradeTrueCost)}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* CHART */}
+      <div style={{background:'rgba(28,25,23,0.4)',border:'1px solid #292524',borderRadius:'8px',padding:'24px',marginBottom:'28px'}}>
+        <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',marginBottom:'16px',flexWrap:'wrap',gap:'8px'}}>
+          <h2 style={{fontSize:'18px',fontStyle:'italic',margin:0}}>Cumulative cash out · 5-year horizon</h2>
+          <div style={{fontSize:'11px',color:'#78716c'}}>CAD, all-in</div>
+        </div>
+        <LineChart data={chartData} />
+      </div>
+
+      {/* TABLE */}
+      <div style={{background:'rgba(28,25,23,0.4)',border:'1px solid #292524',borderRadius:'8px',padding:'24px',marginBottom:'28px',overflowX:'auto'}}>
+        <h2 style={{fontSize:'18px',fontStyle:'italic',marginTop:0,marginBottom:'16px'}}>Year-by-year breakdown</h2>
+        <table style={{width:'100%',fontSize:'13px',borderCollapse:'collapse'}}>
+          <thead>
+            <tr style={{borderBottom:'1px solid #44403c',color:'#78716c',fontSize:'10px',textTransform:'uppercase',letterSpacing:'0.1em'}}>
+              <th style={{textAlign:'left',padding:'8px 0',fontWeight:'normal'}}>Year</th>
+              <th style={{textAlign:'right',padding:'8px',fontWeight:'normal'}}>Keep · annual</th>
+              <th style={{textAlign:'right',padding:'8px',fontWeight:'normal'}}>Keep · cumul.</th>
+              <th style={{textAlign:'right',padding:'8px',fontWeight:'normal'}}>Replace · annual</th>
+              <th style={{textAlign:'right',padding:'8px',fontWeight:'normal'}}>Replace · cumul.</th>
+              <th style={{textAlign:'right',padding:'8px 0',fontWeight:'normal'}}>Δ</th>
+            </tr>
+          </thead>
+          <tbody style={{fontFamily:'monospace'}}>
+            {keepYearly.map((k, i) => {
+              const delta = tradeYearly[i].tradeCumulative - k.keepCumulative;
+              return (
+                <tr key={i} style={{borderBottom:'1px solid rgba(41,37,36,0.6)'}}>
+                  <td style={{padding:'10px 0',fontStyle:'italic',fontFamily:'Georgia,serif',color:'#d6d3d1'}}>{k.year}</td>
+                  <td style={{textAlign:'right',padding:'10px 8px',color:'#34d399'}}>{fmt(k.keep)}</td>
+                  <td style={{textAlign:'right',padding:'10px 8px',color:'#6ee7b7'}}>{fmt(k.keepCumulative)}</td>
+                  <td style={{textAlign:'right',padding:'10px 8px',color:'#fb7185'}}>{fmt(tradeYearly[i].trade)}</td>
+                  <td style={{textAlign:'right',padding:'10px 8px',color:'#fda4af'}}>{fmt(tradeYearly[i].tradeCumulative)}</td>
+                  <td style={{textAlign:'right',padding:'10px 0',color:delta > 0 ? '#fbbf24' : '#86efac'}}>
+                    {delta > 0 ? '+' : ''}{fmt(delta)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* INPUTS */}
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(360px,1fr))',gap:'20px',marginBottom:'28px'}}>
+        <div style={{background:'rgba(28,25,23,0.4)',border:'1px solid rgba(6,78,59,0.3)',borderRadius:'8px',padding:'20px'}}>
+          <h3 style={{fontSize:'16px',fontStyle:'italic',color:'#34d399',marginTop:0,marginBottom:'4px'}}>Keep · your X5</h3>
+          <p style={{fontSize:'11px',color:'#78716c',marginBottom:'12px'}}>2019 xDrive40i, 67k km, BC. All CAD.</p>
+
+          <div style={{fontSize:'9px',textTransform:'uppercase',letterSpacing:'0.15em',color:'#57534e',paddingTop:'8px',paddingBottom:'4px'}}>Immediate</div>
+          <NumberInput label="Pending repairs (indie quote)" hint="oil pan + axle seals" value={pendingRepairCost} onChange={setPendingRepairCost} step={250} />
+          <NumberInput label="Remaining finance" value={remainingLoan} onChange={setRemainingLoan} step={100} />
+          <NumberInput label="Current private-sale value" value={currentValue} onChange={setCurrentValue} step={500} />
+          <NumberInput label="X5 trade-in value" hint="pre-tax, post-repair · BC dealer offer" value={tradeInValue} onChange={setTradeInValue} step={500} />
+
+          <div style={{fontSize:'9px',textTransform:'uppercase',letterSpacing:'0.15em',color:'#57534e',paddingTop:'12px',paddingBottom:'4px'}}>Recurring</div>
+          <NumberInput label="Annual maintenance baseline" value={keepAnnualMaintenance} onChange={setKeepAnnualMaintenance} step={100} />
+          <NumberInput label="Insurance / year (ICBC)" value={keepInsurance} onChange={setKeepInsurance} step={100} />
+          <NumberInput label="Annual km driven" value={annualKm} onChange={setAnnualKm} prefix="" suffix="km" step={1000} />
+          <NumberInput label="Fuel economy" value={keepFuelEconomy} onChange={setKeepFuelEconomy} prefix="" suffix="L/100" step={0.5} />
+          <NumberInput label="Premium fuel price" value={fuelPrice} onChange={setFuelPrice} step={0.05} />
+
+          <div style={{fontSize:'9px',textTransform:'uppercase',letterSpacing:'0.15em',color:'#57534e',paddingTop:'12px',paddingBottom:'4px'}}>B58 capex spikes</div>
+          <NumberInput label="OFH replacement · year" value={oilFilterHousingYear} onChange={setOilFilterHousingYear} prefix="" suffix="yr" step={1} />
+          <NumberInput label="OFH cost" value={oilFilterHousingCost} onChange={setOilFilterHousingCost} step={100} />
+          <NumberInput label="Coolant hose refresh · year" value={coolantRefreshYear} onChange={setCoolantRefreshYear} prefix="" suffix="yr" step={1} />
+          <NumberInput label="Coolant cost" value={coolantRefreshCost} onChange={setCoolantRefreshCost} step={100} />
+          <NumberInput label="Water pump · year" value={waterPumpYear} onChange={setWaterPumpYear} prefix="" suffix="yr" step={1} />
+          <NumberInput label="Water pump cost" value={waterPumpCost} onChange={setWaterPumpCost} step={100} />
+          <NumberInput label="Tires (next set) · year" value={tiresYear} onChange={setTiresYear} prefix="" suffix="yr" step={1} />
+          <NumberInput label="Tires cost" value={tiresCost} onChange={setTiresCost} step={200} />
+
+          <div style={{marginTop:'14px',paddingTop:'12px',borderTop:'1px solid #292524',fontSize:'11px'}}>
+            <div style={{display:'flex',justifyContent:'space-between',color:'#a8a29e'}}>
+              <span>Annual fuel cost:</span>
+              <span style={{fontFamily:'monospace',color:'#fcd34d'}}>{fmt(annualKeepFuel)}</span>
+            </div>
+            <div style={{display:'flex',justifyContent:'space-between',color:'#a8a29e'}}>
+              <span>Residual value yr 5:</span>
+              <span style={{fontFamily:'monospace',color:'#86efac'}}>{fmt(keepResidual)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div style={{background:'rgba(28,25,23,0.4)',border:'1px solid rgba(159,18,57,0.3)',borderRadius:'8px',padding:'20px'}}>
+          <h3 style={{fontSize:'16px',fontStyle:'italic',color:'#fb7185',marginTop:0,marginBottom:'4px'}}>Replace · {selectedVehicle.name}</h3>
+          <p style={{fontSize:'11px',color:'#78716c',marginBottom:'12px'}}>Pre-loaded from research. Override anything.</p>
+
+          <div style={{fontSize:'9px',textTransform:'uppercase',letterSpacing:'0.15em',color:'#57534e',paddingTop:'8px',paddingBottom:'4px'}}>Transaction</div>
+          <NumberInput label="Out-the-door price" hint="incl. freight/PDI/admin, pre-tax" value={newPrice} onChange={setNewPrice} step={500} />
+          <NumberInput label="Tax rate" hint="BC GST + PST = 12%" value={taxRate} onChange={setTaxRate} prefix="" suffix="%" step={1} />
+          <NumberInput label="Down payment (cash)" value={downPayment} onChange={setDownPayment} step={1000} />
+          <NumberInput label="Interest rate" value={interestRate} onChange={setInterestRate} prefix="" suffix="%" step={0.25} />
+          <NumberInput label="Loan term" value={loanTermMonths} onChange={setLoanTermMonths} prefix="" suffix="mo" step={12} />
+
+          <div style={{fontSize:'9px',textTransform:'uppercase',letterSpacing:'0.15em',color:'#57534e',paddingTop:'12px',paddingBottom:'4px'}}>Recurring</div>
+          <NumberInput label="Annual maintenance (post-warranty)" value={newMaintenance} onChange={setNewMaintenance} step={100} />
+          <NumberInput label="Insurance / year" value={newInsurance} onChange={setNewInsurance} step={100} />
+          <NumberInput label="Fuel economy" value={newFuelEconomy} onChange={setNewFuelEconomy} prefix="" suffix="L/100" step={0.5} />
+
+          <div style={{fontSize:'9px',textTransform:'uppercase',letterSpacing:'0.15em',color:'#57534e',paddingTop:'12px',paddingBottom:'4px'}}>Depreciation</div>
+          <NumberInput label="5-yr depreciation" value={newDepreciationPct} onChange={setNewDepreciationPct} prefix="" suffix="%" step={1} />
+
+          <div style={{marginTop:'14px',paddingTop:'12px',borderTop:'1px solid #292524',fontSize:'11px'}}>
+            <div style={{display:'flex',justifyContent:'space-between',color:'#a8a29e',marginBottom:'3px'}}>
+              <span>Tax owed:</span>
+              <span style={{fontFamily:'monospace',color:'#fb7185'}}>{fmt(taxOnPurchase)}</span>
+            </div>
+            <div style={{display:'flex',justifyContent:'space-between',color:'#a8a29e',marginBottom:'3px'}}>
+              <span>Trade-in PST credit:</span>
+              <span style={{fontFamily:'monospace',color:'#86efac'}}>–{fmt(tradeInTaxSaving)}</span>
+            </div>
+            <div style={{display:'flex',justifyContent:'space-between',color:'#a8a29e',marginBottom:'3px'}}>
+              <span>Financed amount:</span>
+              <span style={{fontFamily:'monospace',color:'#fda4af'}}>{fmt(newLoanAmount)}</span>
+            </div>
+            <div style={{display:'flex',justifyContent:'space-between',color:'#a8a29e',marginBottom:'3px'}}>
+              <span>Monthly payment:</span>
+              <span style={{fontFamily:'monospace',color:'#fda4af'}}>{fmt(newMonthlyPayment)}</span>
+            </div>
+            <div style={{display:'flex',justifyContent:'space-between',color:'#a8a29e',marginBottom:'3px'}}>
+              <span>Total interest:</span>
+              <span style={{fontFamily:'monospace',color:'#fda4af'}}>{fmt(totalInterestPaid)}</span>
+            </div>
+            <div style={{display:'flex',justifyContent:'space-between',color:'#a8a29e',marginBottom:'3px'}}>
+              <span>Annual fuel:</span>
+              <span style={{fontFamily:'monospace',color:'#fcd34d'}}>{fmt(annualNewFuel)}</span>
+            </div>
+            <div style={{display:'flex',justifyContent:'space-between',color:'#a8a29e'}}>
+              <span>Residual value yr 5:</span>
+              <span style={{fontFamily:'monospace',color:'#86efac'}}>{fmt(tradeResidual)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* WHOLE FIELD */}
+      <div style={{background:'rgba(28,25,23,0.4)',border:'1px solid #292524',borderRadius:'8px',padding:'20px',marginBottom:'28px',overflowX:'auto'}}>
+        <h2 style={{fontSize:'16px',fontStyle:'italic',marginTop:0,marginBottom:'4px'}}>The whole field at a glance</h2>
+        <p style={{fontSize:'11px',color:'#78716c',marginBottom:'14px'}}>Click any row to load that vehicle into the model above.</p>
+        <table style={{width:'100%',fontSize:'12px',borderCollapse:'collapse'}}>
+          <thead>
+            <tr style={{borderBottom:'1px solid #44403c',color:'#78716c',fontSize:'10px',textTransform:'uppercase',letterSpacing:'0.1em'}}>
+              <th style={{textAlign:'left',padding:'8px 8px 8px 0',fontWeight:'normal'}}>Vehicle</th>
+              <th style={{textAlign:'right',padding:'8px',fontWeight:'normal'}}>OTD price</th>
+              <th style={{textAlign:'right',padding:'8px',fontWeight:'normal'}}>5yr dep.</th>
+              <th style={{textAlign:'right',padding:'8px',fontWeight:'normal'}}>L/100km</th>
+              <th style={{textAlign:'right',padding:'8px',fontWeight:'normal'}}>Reliab.</th>
+              <th style={{textAlign:'right',padding:'8px 0 8px 8px',fontWeight:'normal'}}>Maint/yr</th>
+            </tr>
+          </thead>
+          <tbody>
+            {VEHICLES.map(v => (
+              <tr key={v.id} onClick={() => handleVehicleChange(v.id)}
+                style={{borderBottom:'1px solid rgba(41,37,36,0.6)',cursor:'pointer',background: v.id === selectedVehicleId ? 'rgba(180,83,9,0.1)' : 'transparent'}}>
+                <td style={{padding:'10px 8px 10px 0'}}>
+                  <div style={{color:v.id === selectedVehicleId ? '#fcd34d' : '#fef3c7',fontStyle:'italic',fontFamily:'Georgia,serif'}}>{v.name}</div>
+                  <div style={{fontSize:'10px',color:'#78716c',marginTop:'2px'}}>{v.category}</div>
+                </td>
+                <td style={{textAlign:'right',padding:'10px 8px',fontFamily:'monospace',color:'#d6d3d1'}}>{fmt(v.otdPrice)}</td>
+                <td style={{textAlign:'right',padding:'10px 8px',fontFamily:'monospace',color: v.fiveYrDepreciationPct < 40 ? '#86efac' : v.fiveYrDepreciationPct > 50 ? '#fb7185' : '#fcd34d'}}>{v.fiveYrDepreciationPct}%</td>
+                <td style={{textAlign:'right',padding:'10px 8px',fontFamily:'monospace',color:'#d6d3d1'}}>{v.fuelEconomy}{v.premiumFuel ? '*' : ''}</td>
+                <td style={{textAlign:'right',padding:'10px 8px',fontFamily:'monospace',color: v.reliability >= 4 ? '#86efac' : v.reliability >= 3 ? '#fcd34d' : '#fb7185'}}>{v.reliability.toFixed(1)}</td>
+                <td style={{textAlign:'right',padding:'10px 0 10px 8px',fontFamily:'monospace',color:'#d6d3d1'}}>{fmt(v.annualMaintenance)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div style={{fontSize:'10px',color:'#57534e',marginTop:'8px',fontStyle:'italic'}}>* requires premium fuel</div>
+      </div>
+
+      {/* Sources */}
+      <div style={{background:'rgba(28,25,23,0.3)',border:'1px solid rgba(41,37,36,0.6)',borderRadius:'8px',padding:'20px',marginBottom:'20px'}}>
+        <h3 style={{fontSize:'11px',textTransform:'uppercase',letterSpacing:'0.15em',color:'#b45309',marginTop:0,marginBottom:'12px'}}>Methodology · data sources</h3>
+        <div style={{fontSize:'11px',color:'#a8a29e',lineHeight:1.7}}>
+          <strong style={{color:'#fcd34d'}}>Pricing:</strong> Canadian dealer pricing (CarCostCanada, manufacturer Canadian press releases, AutoTrader.ca). OTD figures include freight/PDI/admin/A-C levy/PPSA but exclude tax (calculator handles tax separately).
+          <br/>
+          <strong style={{color:'#fcd34d'}}>Reliability:</strong> RepairPal scoring (1-5 scale, X5 = 2.0, Toyota/Lexus typically 4.0-4.5). Cross-referenced with CarEdge major-repair probability.
+          <br/>
+          <strong style={{color:'#fcd34d'}}>Depreciation:</strong> CoPilot 5-yr depreciation data, KBB residual values, iSeeCars resale rankings.
+          <br/>
+          <strong style={{color:'#fcd34d'}}>Maintenance:</strong> CarEdge year 4-5 averages (post-warranty era).
+          <br/>
+          <strong style={{color:'#fcd34d'}}>X5 specifics:</strong> NHTSA TSBs (SIB 54 11 19 roof leak, SIB 11 10 25 OFH), Bimmerpost G05 community consensus.
+        </div>
+      </div>
+
+      <div style={{fontSize:'11px',color:'#57534e',textAlign:'center',paddingTop:'12px',borderTop:'1px solid #1c1917'}}>
+        Not financial advice. Estimates reflect typical Canadian (BC) ownership patterns. Your actual numbers will vary; override any input.
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
